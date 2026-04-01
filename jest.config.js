@@ -6,4 +6,5 @@ export default {
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   passWithNoTests: true,
+  clearMocks: true,
 };
