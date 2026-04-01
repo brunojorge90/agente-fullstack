@@ -12,7 +12,13 @@ jest.unstable_mockModule('@anthropic-ai/sdk', () => ({
 const { callClaude, runAgentWithOutput } = await import('../../../src/claude/client.js');
 
 describe('callClaude', () => {
-  beforeEach(() => mockCreate.mockReset());
+  let setTimeoutSpy;
+  beforeEach(() => {
+    mockCreate.mockReset();
+    // make retry delays instant so tests run fast without fake timer context issues
+    setTimeoutSpy = jest.spyOn(global, 'setTimeout').mockImplementation((fn) => { fn(); return 0; });
+  });
+  afterEach(() => setTimeoutSpy.mockRestore());
 
   it('calls messages.create with correct params', async () => {
     mockCreate.mockResolvedValueOnce({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] });
@@ -37,12 +43,18 @@ describe('callClaude', () => {
       .mockResolvedValueOnce({ stop_reason: 'end_turn', content: [] });
 
     const result = await callClaude({ system: 's', messages: [] });
+
     expect(mockCreate).toHaveBeenCalledTimes(3);
     expect(result.stop_reason).toBe('end_turn');
   });
 
   it('throws after 3 failed attempts', async () => {
-    mockCreate.mockRejectedValue(new Error('persistent error'));
+    mockCreate
+      .mockRejectedValueOnce(new Error('persistent error'))
+      .mockRejectedValueOnce(new Error('persistent error'))
+      .mockRejectedValueOnce(new Error('persistent error'))
+      .mockRejectedValueOnce(new Error('persistent error'));
+
     await expect(callClaude({ system: 's', messages: [] })).rejects.toThrow('persistent error');
     expect(mockCreate).toHaveBeenCalledTimes(4); // initial + 3 retries
   });
