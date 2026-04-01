@@ -10,38 +10,44 @@ function getRedis() {
 
 export async function createSession(input) {
   const redis = getRedis();
-  const sessionId = randomUUID();
-  const session = {
-    sessionId,
-    status: 'em_progresso',
-    fase: 'analise',
-    input,
-    outputs: { analista: null, arquiteto: null, desenvolvedor: null, qa: null, documentador: null },
-    historico: [],
-    rejeicoes: {},
-  };
-  await redis.setex(`session:${sessionId}`, SESSION_TTL, JSON.stringify(session));
-  redis.disconnect();
-  return session;
+  try {
+    const sessionId = randomUUID();
+    const session = {
+      sessionId,
+      status: 'em_progresso',
+      fase: 'analise',
+      input,
+      outputs: { analista: null, arquiteto: null, desenvolvedor: null, qa: null, documentador: null },
+      historico: [],
+      rejeicoes: {},
+    };
+    await redis.setex(`session:${sessionId}`, SESSION_TTL, JSON.stringify(session));
+    return session;
+  } finally {
+    redis.disconnect();
+  }
 }
 
 export async function getSession(sessionId) {
   const redis = getRedis();
-  const data = await redis.get(`session:${sessionId}`);
-  redis.disconnect();
-  if (!data) return null;
-  return JSON.parse(data);
+  try {
+    const data = await redis.get(`session:${sessionId}`);
+    if (!data) return null;
+    return JSON.parse(data);
+  } finally {
+    redis.disconnect();
+  }
 }
 
 export async function updateSession(sessionId, updates) {
   const redis = getRedis();
-  const data = await redis.get(`session:${sessionId}`);
-  if (!data) {
+  try {
+    const data = await redis.get(`session:${sessionId}`);
+    if (!data) throw new Error(`Session not found: ${sessionId}`);
+    const session = { ...JSON.parse(data), ...updates };
+    await redis.setex(`session:${sessionId}`, SESSION_TTL, JSON.stringify(session));
+    return session;
+  } finally {
     redis.disconnect();
-    throw new Error(`Session not found: ${sessionId}`);
   }
-  const session = { ...JSON.parse(data), ...updates };
-  await redis.setex(`session:${sessionId}`, SESSION_TTL, JSON.stringify(session));
-  redis.disconnect();
-  return session;
 }
