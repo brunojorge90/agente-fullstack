@@ -17,9 +17,14 @@ describe('runDocumentador', () => {
     };
     mockRunAgentWithOutput.mockResolvedValueOnce(expected);
 
-    const result = await runDocumentador({ arquivos: [] }, { stack: ['Node.js'] });
+    const result = await runDocumentador(
+      { arquivos: [{ caminho: 'src/index.js', conteudo: 'const x = 1;', linguagem: 'js' }] },
+      { stack: ['Node.js'] }
+    );
 
     expect(result.readme).toContain('# Project');
+    const call = mockRunAgentWithOutput.mock.calls[0][0];
+    expect(call.userMessage).toContain('src/index.js');
     expect(mockRunAgentWithOutput).toHaveBeenCalledWith(expect.objectContaining({
       outputToolName: 'submit_docs',
     }));

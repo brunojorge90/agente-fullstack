@@ -25,6 +25,7 @@ describe('runQA', () => {
 
     expect(result.arquivos).toHaveLength(1);
     expect(result.cobertura).toBe(85);
+    expect(result.aviso).toBeNull();
     expect(mockRunAgentWithOutput).toHaveBeenCalledWith(expect.objectContaining({
       outputToolName: 'submit_tests',
     }));
