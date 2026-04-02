@@ -1,5 +1,5 @@
 // src/tools/fileReader.js
-import { readFile } from 'fs/promises';
+import { readFile, rm } from 'fs/promises';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { randomUUID } from 'crypto';
@@ -19,6 +19,11 @@ export async function cloneRepo(repoUrl) {
     await simpleGit().clone(repoUrl, destDir, ['--depth', '1']);
     return destDir;
   } catch (err) {
+    try {
+      await rm(destDir, { recursive: true, force: true });
+    } catch {
+      // Ignore cleanup errors
+    }
     throw new Error(`Cannot access repository ${repoUrl}: ${err.message}`);
   }
 }
