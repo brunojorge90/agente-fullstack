@@ -59,6 +59,17 @@ Entrada → Analista → ✅ → Arquiteto → ✅ → Desenvolvedor → ✅ →
 - Se atingir 3 rejeições: `"Limite atingido. Quer tentar mais uma vez ou avançar mesmo assim?"`
 - QA e Documentador rodam **em paralelo** (dois subagentes simultâneos)
 
+### Commit opcional por fase
+
+Após aprovação de cada fase, Claude pergunta:
+```
+Quer fazer um commit desta fase? (sim / não)
+```
+- Se **sim** → `git add . && git commit -m "agente: {fase} aprovada — {nome-do-projeto}"`  
+  Exemplo: `"agente: analise aprovada — todo-api"`
+- Se **não** → avança para a próxima fase sem commitar
+- Na entrega final, se houver arquivos sem commit, Claude pergunta automaticamente se quer commitar tudo de uma vez
+
 ---
 
 ## Agentes
